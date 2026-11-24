@@ -1,0 +1,92 @@
+import time
+from kivy.app import App
+from kivy.clock import Clock
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label 
+from kivy.uix.button import Button
+from Interface import CycleInterface
+from gps_sensor import GPSSensor
+from wakati import MyTime
+from speed_calculator import calculate_distance,calculate_speed
+class CycleApp(App):
+    def build (self):
+        self.speed=0
+        self.total_distance=0
+        self.previous_location=None
+        self.previous_time=None
+        self.gps_running=False
+        self.sensor=None
+        self.screen=CycleInterface()
+        self.screen.start_button.bind(
+            on_press=self.start_gps
+        )
+        self.screen.stop_button.bind(
+            on_press=self.stop_gps
+        )
+        return self.screen
+    def start_gps(self,instance):
+        if self.gps_running:
+            return
+        try:
+            self.sensor=GPSSensor(self.on_location)
+            self.sensor.start()
+            self.gps_running=True
+            self.previous_location=None
+            self.previous_location=None
+            self.total_distance=0
+            self.screen.distance_label.text="Distance:0.00km"
+
+            self.speed_label.text="Waiting for GPS..."
+        except Exception as error:
+            self.screen.speed_label.text=f"GPS error:{error}"
+    def stop_gps(self,instance):
+        if self.sensor is not None:
+            self.sensor.stop()
+            self.sensor=None
+        self.gps_running=False
+        self.previous_location=None
+        self.previous_time=None
+        self.speed=0
+        self.screen.speed_label.text="GPS stopped"
+    def on_location(self,**kwargs):
+        latitude=kwargs.get("lat")
+        longitude=kwargs.get("lon")
+        if latitude is None or longitude is None:
+            return
+        if not self.gps_running:
+            return
+        Clock.schedule_once(
+            lambda dt:self.process_location(
+                float(latitude),float(longitude)
+            )
+        )
+    def process_location(self,latitude,longitude):
+        if not self.gps_running:
+            return
+        current_time=time.monotonic()
+        if self.previous_location is not None:
+            old_lat,old_lon=self.previous_location
+            distance=calculate_distance(
+                old_lat,old_lon,
+                latitude,longitude
+            )
+            elapsed_time=current_time-self.previous_time
+            new_speed=calculate_speed(
+                distance,elapsed_time
+            )
+            if new_speed > 100:
+                 self.previous_location = (latitude, longitude)
+                 self.previous_time = current_time
+                 return
+            self.speed = new_speed
+            self.total_distance += distance
+            self.screen.distance_label.text=(
+                            f"Distance : {self.total_distance/1000:.2f}km"
+                        )
+            self.screen.speed_label.text=(
+                f"{self.speed:.2f}kmh"
+            )
+        self.previous_location=(latitude,longitude)
+        self.previous_time= current_time
+if __name__ == "__main__":
+    CycleApp().run()

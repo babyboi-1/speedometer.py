@@ -1,0 +1,7 @@
+#Python cache files
+__pycache__/
+#Virtual environments
+.venv/
+venv/
+#Editor and system files
+.vscode/
