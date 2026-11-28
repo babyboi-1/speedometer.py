@@ -4,6 +4,12 @@ from kivy.uix.button import Button
 class CycleInterface (BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.speed_max = 60
+        self.speed_limit_label = Label(
+                    text="",
+                    font_size=22,
+                    bold=True
+                )
         self.orientation="horizontal"
         self.padding=40
         self.spacing=30
@@ -18,11 +24,11 @@ class CycleInterface (BoxLayout):
         )
         self.speed_label=Label(
             text="0",
-            font_size=75,
+            font_size=30,
             bold=True
         )
         self.unit_label=Label(
-            text="km/h",
+            text="km/h: ",
             font_size=30,
             size_hint=(1,0.7)
         )
@@ -33,6 +39,7 @@ class CycleInterface (BoxLayout):
         speed_section.add_widget(self.distance_label)
         speed_section.add_widget(title_label)
         speed_section.add_widget(self.speed_label)
+        speed_section.add_widget(self.speed_limit_label)
         speed_section.add_widget(self.unit_label)
         time_section=BoxLayout(
             orientation="horizontal",
@@ -41,7 +48,7 @@ class CycleInterface (BoxLayout):
         )
         self.time_label=Label(
             text="0.00",
-            font_size=70,
+            font_size=50,
             bold=True
         )
         time_section.add_widget(self.time_label)
@@ -63,3 +70,16 @@ class CycleInterface (BoxLayout):
         self.add_widget(speed_section)
         self.add_widget(button_section)
         self.add_widget(time_section)
+    def display_time(self,duration):
+        hours=int(duration //3600)
+        minutes=int((duration % 3600)//60)
+        self.time_label.text= f"{hours:02}:{minutes:02}" 
+    def speed_limit (self,speed_km,speed_max):
+        if speed_km > speed_max:
+            self.speed_limit_label.text = "LIMIT PASSED!"
+        elif speed_km >= speed_max:
+            self.speed_limit_label.text = "LIMIT REACHED!"
+        else:
+            self.speed_limit_label.text=""   
+    def display_speed(self, speed_km):
+        self.speed_label.text = f"{speed_km:.2f}"

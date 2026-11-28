@@ -11,6 +11,7 @@ def calculate_distance(lat1,lon1,lat2,lon2):
         +math.cos(lat1)*math.cos(lat2)
         *math.sin(difference_long/2)**2
     )
+    a = max(0, min(1, a))
     earth_radius=6371000
     distance=2*earth_radius * math.atan2(
         math.sqrt(a),
@@ -23,4 +24,8 @@ def calculate_speed(distance,elapsed_time):
     speed=distance/elapsed_time
     speed_km = speed * 3.6
     return speed_km
+def calculate_duration(start_clock,stop_clock):
+    if start_clock is None or stop_clock is None:
+        return 0
+    return stop_clock - start_clock 
 
