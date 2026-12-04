@@ -8,6 +8,7 @@ from Interface import CycleInterface
 from gps_sensor import GPSSensor
 from wakati import MyTime
 from speed_calculator import calculate_distance,calculate_speed,calculate_duration
+from logger_excel import speedometer_data
 class CycleApp(App):
     def build (self):
         self.speed_max=60
@@ -88,6 +89,10 @@ class CycleApp(App):
                 self.previous_time = current_time
                 return
             self.speed=new_speed
+            speedometer_data(
+                self.speed,
+                elapsed_time
+            )
             self.screen.display_speed(self.speed)
             self.screen.speed_limit(self.speed, self.speed_max)
             self.total_distance += distance
