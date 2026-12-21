@@ -4,6 +4,7 @@ from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label 
 from kivy.uix.button import Button
+from kivy.core.audio import SoundLoader
 from Interface import CycleInterface
 from gps_sensor import GPSSensor
 from wakati import MyTime
@@ -11,8 +12,14 @@ from speed_calculator import calculate_distance,calculate_speed,calculate_durati
 from logger_excel import speedometer_data
 class CycleApp(App):
     def build (self):
+        self.beep=SoundLoader.load("beep.wav")
+        if self.beep:
+            self.beep.loop=True
+        else:
+            print("Could not load beep.wav")
         self.speed_max=60
         self.speed=0
+        self.speed_history=[]
         self.total_distance=0
         self.journey_time=MyTime()
         self.previous_location=None
@@ -34,6 +41,10 @@ class CycleApp(App):
             self.sensor=GPSSensor(self.on_location)
             self.sensor.start()
             self.gps_running=True
+            self.speed_history=[]
+            self.screen.plot.points = []
+            self.screen.graph.opacity = 0
+            self.screen.graph.disabled = True
             self.journey_time.start()
             self.previous_location=None
             self.total_distance=0
@@ -43,6 +54,8 @@ class CycleApp(App):
         except Exception as error:
             self.screen.speed_label.text=f"GPS error:{error}"
     def stop_gps(self,instance):
+        if not self.gps_running:
+            return
         self.journey_time.stop()
         duration = calculate_duration(
         self.journey_time.clock_start,
@@ -54,10 +67,14 @@ class CycleApp(App):
             self.sensor.stop()
             self.sensor=None
         self.gps_running=False
+        if self.beep:
+                self.beep.stop()
         self.previous_location=None
         self.previous_time=None
         self.speed=0
         self.screen.speed_label.text="GPS stopped"
+        if self.speed_history:
+            self.screen.display_graph(self.speed_history)
     def on_location(self,**kwargs):
         latitude=kwargs.get("lat")
         longitude=kwargs.get("lon")
@@ -89,12 +106,21 @@ class CycleApp(App):
                 self.previous_time = current_time
                 return
             self.speed=new_speed
+            journey_elapsed=current_time - self.journey_time.clock_start
+            self.speed_history.append(
+                (journey_elapsed,self.speed)
+            )
             speedometer_data(
                 self.speed,
                 elapsed_time
             )
             self.screen.display_speed(self.speed)
-            self.screen.speed_limit(self.speed, self.speed_max)
+            if self.speed >= self.speed_max:
+                if self.beep and self.beep.state !="play":
+                    self.beep.play()
+            else:
+                if self.beep:
+                    self.beep.stop()
             self.total_distance += distance
             self.screen.distance_label.text=(
                 f"Distance : {self.total_distance/1000:.2f}km"

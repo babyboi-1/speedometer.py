@@ -1,6 +1,7 @@
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
+from kivy_garden.graph import Graph,MeshLinePlot
 class CycleInterface (BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -36,11 +37,31 @@ class CycleInterface (BoxLayout):
             text="Distance:0.00km",
             font_size=20
         )
+        self.graph=Graph(
+            xlabel="Duration (seconds)",
+            ylabel="Speed(km/h)",
+            xmin=0,
+            xmax=100,
+            ymin=0,
+            ymax=100,
+            x_ticks_major=10,
+            y_ticks_major=10,
+            x_grid=True,
+            y_grid=True
+        )
+        self.graph.opacity = 0
+        self.graph.disabled = True
+        self.plot=MeshLinePlot(
+            color=[1,1,0,1],
+            line_width=1.5
+        )
+        self.graph.add_plot(self.plot)
         speed_section.add_widget(self.distance_label)
         speed_section.add_widget(title_label)
         speed_section.add_widget(self.speed_label)
         speed_section.add_widget(self.speed_limit_label)
         speed_section.add_widget(self.unit_label)
+        self.add_widget(self.graph)
         time_section=BoxLayout(
             orientation="horizontal",
             spacing=10,
@@ -83,3 +104,17 @@ class CycleInterface (BoxLayout):
             self.speed_limit_label.text=""   
     def display_speed(self, speed_km):
         self.speed_label.text = f"{speed_km:.2f}"
+    def display_graph(self,speed_history):
+        if not speed_history:
+            return
+        self.plot.points=speed_history
+        self.graph.xmax=max(
+            10,
+            speed_history[-1][0]
+        )
+        self.graph.ymax=max(
+            10,
+            max(speed for duration,speed in speed_history) +10
+            )
+        self.graph.opacity=1
+        self.graph.disabled=False
