@@ -1,19 +1,21 @@
-from openpyxl import Workbook,load_workbook
+from openpyxl import Workbook, load_workbook
+from kivy.app import App
 import os
-name_file="speedometer.xlsx"
-def speedometer_data(speed,elapsed_time):
+def speedometer_data(speed, elapsed_time):
+    app = App.get_running_app()
+    name_file = os.path.join(app.user_data_dir, "logger.xlsx")
     if os.path.exists(name_file):
-        workbook=load_workbook(name_file)
-        sheet=workbook.active
+        workbook = load_workbook(name_file)
+        sheet = workbook.active
     else:
-        workbook=Workbook()
-        sheet=workbook.active
+        workbook = Workbook()
+        sheet = workbook.active
         sheet.append([
             "ID",
-            "speed (km/h)"
+            "Speed (km/h)",
             "Time (seconds)"
         ])
-    speedometer_id=sheet.max_row + 1 
+    speedometer_id = sheet.max_row + 1
     sheet.append([
         speedometer_id,
         speed,

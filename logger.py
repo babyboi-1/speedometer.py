@@ -10,6 +10,11 @@ from gps_sensor import GPSSensor
 from wakati import MyTime
 from speed_calculator import calculate_distance,calculate_speed,calculate_duration
 from logger_excel import speedometer_data
+try:
+    from android.permissions import request_permissions, Permission
+except ImportError:
+    request_permissions = None
+    Permission = None
 class CycleApp(App):
     def build (self):
         self.beep=SoundLoader.load("beep.wav")
@@ -37,22 +42,40 @@ class CycleApp(App):
     def start_gps(self,instance):
         if self.gps_running:
             return
-        try:
-            self.sensor=GPSSensor(self.on_location)
-            self.sensor.start()
-            self.gps_running=True
-            self.speed_history=[]
-            self.screen.plot.points = []
-            self.screen.graph.opacity = 0
-            self.screen.graph.disabled = True
-            self.journey_time.start()
-            self.previous_location=None
-            self.total_distance=0
-            self.screen.distance_label.text="Distance:0.00km"
+        if request_permissions is None:
+            self.screen.speed_label.text = "GPS requires Android"
+            return
 
-            self.screen.speed_label.text="Waiting for GPS..."
+        request_permissions(
+            [
+                Permission.ACCESS_FINE_LOCATION,
+                Permission.ACCESS_COARSE_LOCATION
+            ],
+            self.permission_callback
+        )
+    def permission_callback(self, permissions, grants):
+        if all(grants):
+            Clock.schedule_once(self.start_gps_after_permission)
+        else:
+            self.screen.speed_label.text = "Location permission denied"
+    def start_gps_after_permission(self, dt):
+        try:
+           self.sensor = GPSSensor(self.on_location)
+           self.sensor.start()
+           self.gps_running = True
+           self.speed_history = []
+           self.screen.plot.points = []
+           self.screen.graph.opacity = 0
+           self.screen.graph.disabled = True
+           self.journey_time.start()
+           self.previous_location = None
+           self.previous_time = None
+           self.total_distance = 0
+           self.screen.distance_label.text = "Distance:0.00km"
+           self.screen.speed_label.text = "Waiting for GPS..."
+
         except Exception as error:
-            self.screen.speed_label.text=f"GPS error:{error}"
+            self.screen.speed_label.text = f"GPS error: {error}"
     def stop_gps(self,instance):
         if not self.gps_running:
             return
